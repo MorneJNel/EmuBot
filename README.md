@@ -4,12 +4,26 @@
 
 Knuckey Rover — autonomous navigation and safety control layer for a CTM3000 seeding tractor. Capstone project, RMIT Engineering. ROS2 Jazzy, Ubuntu 24.04, C++.
 
+## Team
+
+| Role | Name  |
+|---|-------|
+| Pi environment | Morne |
+| Motor control | Roffe |
+| Localisation | Bella |
+| System integration | Manas |
+| Mechanical design | Roe   |
+| SLAM | Alex  |
+
+Fork the repo, open PRs to main — see `CONTRIBUTING.md`.
+Topic and node spec is in `docs/ros2_architecture.md` — do not change without admin approval.
+
 ## Setup
 
 ```bash
 # Clone the repo
-git clone https://github.com/YOUR_USERNAME/knuckey_rover.git
-cd knuckey_rover
+git clone https://github.com/alexguymcintosh/EmuBot.git
+cd EmuBot
 
 # Source ROS2 before every session
 source /opt/ros/jazzy/setup.bash
@@ -24,7 +38,13 @@ clion .
 
 ## Dependencies
 
-Each node lists its own required packages in `docs/nodes/`. Install only what your node needs. Pi environment is managed separately — contact the Pi lead for hardware deployment questions.
+Each node lists its own required packages in `docs/nodes/`. Install only what your node needs. Pi environment is managed by Morne — contact him for hardware deployment questions.
+
+One known manual install required before building:
+
+```bash
+sudo apt install ros-jazzy-vision-msgs
+```
 
 ## Visualisation
 
@@ -36,6 +56,15 @@ rqt_graph
 ros2 topic list
 ros2 topic echo /topic_name
 
-# Foxglove
+# Foxglove bridge
 ros2 launch foxglove_bridge foxglove_bridge_launch.xml
+# Then open Foxglove app -> Open Connection -> Rosbridge -> ws://localhost:8765
 ```
+
+## Architecture
+
+All nodes run on the Pi. The motor_controller stub runs on the Pi for network testing — the real implementation runs on the ESP32 via USB serial.
+
+Full topic and node reference: `docs/ros2_architecture.md`
+
+Node-level documentation: `docs/nodes/`
