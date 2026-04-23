@@ -1,0 +1,9 @@
+build/
+install/
+log/
+.clion/
+.idea/
+*.pyc
+__pycache__/
+*.swp
+*.orig
