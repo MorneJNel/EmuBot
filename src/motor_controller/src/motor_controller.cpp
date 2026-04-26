@@ -14,7 +14,6 @@
 // =============================================================================
 #include "motor_controller/motor_controller.hpp"
 
-#include <chrono>
 
 using namespace std::chrono_literals;
 
@@ -24,6 +23,9 @@ namespace motor_controller
 MotorController::MotorController()
 : rclcpp::Node("motor_controller")
 {
+
+  SPI_init();
+
   cmd_vel_sub_ = this->create_subscription<geometry_msgs::msg::Twist>(
     "/cmd_vel", 10,
     std::bind(&MotorController::cmdVelCallback, this, std::placeholders::_1));
@@ -42,11 +44,57 @@ MotorController::MotorController()
   RCLCPP_INFO(this->get_logger(), "motor_controller stub started.");
 }
 
+void MotorController::SPI_init()
+{
+  // 1. Open SPI
+  spi_fd_ = open("/dev/spidev0.0", O_RDWR); // Init the SPI /dev/spidev<Bus>.<Device>
+  if (spi_fd_ < 0) {
+    throw std::runtime_error("SPI Initialization Failed"); // If the SPI file does exist or permission denied
+  }
+
+  // 2. configure SPI bus settings
+  uint8_t mode = 0; // SPI communication mdoe 
+  uint32_t speed = 500000; // Clock speed 500kHz
+
+  ioctl(spi_fd_, SPI_IOC_WR_MODE, &mode); // Read when clock line pulled up
+  ioctl(spi_fd_, SPI_IOC_WR_MAX_SPEED_HZ, &speed); // Clock speed
+
+  // 3. Prepare handshake buffers 
+  uint8_t tx_buf = 0xAA; // Challenge byte for handshake with esp32
+  uint8_t rx_buf = 0x00; // Initiallising a return from the esp32
+
+  // 4. SPI transfer structure for handshake
+  struct spi_ioc_transfer tr = {}; // Init to zero
+    tr.tx_buf = (unsigned long)&tx_buf; // Data to send
+    tr.rx_buf = (unsigned long)&rx_buf; // Where to recieve
+    tr.len = 1;                         // Number of bytes
+    tr.speed_hz = speed;                // Clock speed
+    tr.delay_usecs = 0;                 // No delay bwtween bits
+    tr.bits_per_word = 8;               // Standard 8-bit data
+
+  // 5. Handshake
+  if (ioctl(spi_fd_, SPI_IOC_MESSAGE(1), &tr) < 0) { // If the handshake failed
+    RCLCPP_ERROR(this->get_logger(), "Failed to send SPI message!");
+    throw std::runtime_error("SPI Transfer Error");
+  }
+
+  // Display esp32 response for debugging
+  RCLCPP_INFO(this->get_logger(), "Handshake sent. Received: 0x%02X", rx_buf);
+
+  // 6. Verify slave
+  if (rx_buf != 0x55 ) { // Esp32 needs to be programed to return 0x55
+    RCLCPP_FATAL(this->get_logger(), "SPI device not responding! (Expected 0x55, got 0x%02X)", rx_buf);
+    throw std::runtime_error("Physical SPI Handshake Failed");
+  }
+}
+
 void MotorController::cmdVelCallback(const geometry_msgs::msg::Twist::SharedPtr msg)
 {
   (void)msg;
   // TODO: forward linear.x (m/s) and angular.z (rad/s) over USB serial to the
   // ESP32 motor driver. Respect estop_active_ — ignore /cmd_vel when true.
+
+  //write(spi_fd_, &data, 1); // write data via spi. write(spi_fd_, <pointer to data>, <number of bytes>)
 }
 
 void MotorController::estopCallback(const std_msgs::msg::Bool::SharedPtr msg)
@@ -54,6 +102,8 @@ void MotorController::estopCallback(const std_msgs::msg::Bool::SharedPtr msg)
   estop_active_ = msg->data;
   // TODO: immediately command zero velocity to the motor driver when data=true,
   // bypassing any pending /cmd_vel.
+
+  //write(spi_fd_, &data, 1); // write data via spi. write(spi_fd_, <pointer to data>, <number of bytes>)
 }
 
 void MotorController::publishWheelOdom()
@@ -69,14 +119,23 @@ void MotorController::publishWheelOdom()
   msg.twist.twist.angular.z = 0.0;  // rotational velocity (rad/s)
 
   wheel_odom_pub_->publish(msg);
+
+
+
 }
 
-}  // namespace motor_controller
+} // namespace motor_controller
 
 int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);
-  rclcpp::spin(std::make_shared<motor_controller::MotorController>());
+  try{
+    rclcpp::spin(std::make_shared<motor_controller::MotorController>());
+  }
+  catch (const std::exception & e) {
+    fprintf(stderr, "FATAL: %s\n", e.what());
+  }
+  
   rclcpp::shutdown();
   return 0;
 }

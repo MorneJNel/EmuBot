@@ -1,6 +1,6 @@
 # motor_controller
 
-- **Runs on:** ESP32 (stub lives in this repo for interface testing on Pi)
+- **Runs on:** Pi (need seperate executable for ESP32)
 - **Mode:** Always alive
 - **Owner:** TBD
 - **Required packages:** `rclcpp`, `geometry_msgs`, `std_msgs`, `nav_msgs`
@@ -38,6 +38,7 @@
 
 ## Implementation Notes
 
-- The real implementation runs on ESP32. This stub runs on the Pi for network testing only.
-- Real `motor_controller` receives `/cmd_vel` over USB serial from the Pi.
+- Implementation required two parts, this one on the Pi and one on the ESP32
+- `motor_controller` receives `/cmd_vel` over and publishes to ESP32 via SPI.
+- ESP32 needs to start by completing handshake with this node
 - TODO: wire ESP32 serial bridge; implement encoder → odometry math; implement e-stop latch.

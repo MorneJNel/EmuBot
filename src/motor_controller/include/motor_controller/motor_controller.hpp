@@ -15,6 +15,14 @@
 #include <geometry_msgs/msg/twist.hpp>
 #include <std_msgs/msg/bool.hpp>
 #include <nav_msgs/msg/odometry.hpp>
+#include <chrono>
+
+//below used for SPI communication
+#include <fcntl.h>
+#include <sys/ioctl.h>
+#include <linux/spi/spidev.h>
+#include <unistd.h>
+#include <iostream>
 
 namespace motor_controller
 {
@@ -24,7 +32,12 @@ class MotorController : public rclcpp::Node
 public:
   MotorController();
 
+  ~MotorController() {
+        if (spi_fd_ >= 0) close(spi_fd_); // close the SPI when node is closed
+    }
+
 private:
+  void SPI_init();
   void cmdVelCallback(const geometry_msgs::msg::Twist::SharedPtr msg);
   void estopCallback(const std_msgs::msg::Bool::SharedPtr msg);
   void publishWheelOdom();
@@ -35,6 +48,7 @@ private:
   rclcpp::TimerBase::SharedPtr wheel_odom_timer_;
 
   bool estop_active_{false};
+  int spi_fd_;
 };
 
 }  // namespace motor_controller

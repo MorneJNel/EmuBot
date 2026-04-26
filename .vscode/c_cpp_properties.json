@@ -1,0 +1,29 @@
+{
+  "configurations": [
+    {
+      "browse": {
+        "databaseFilename": "${workspaceFolder}/.vscode/browse.vc.db",
+        "limitSymbolsToIncludedHeaders": false
+      },
+      "includePath": [
+        "/opt/ros/jazzy/include/**",
+        "/home/morne/EmuBot_ws/src/ekf_node/include/**",
+        "/home/morne/EmuBot_ws/src/gps_node/include/**",
+        "/home/morne/EmuBot_ws/src/imu_node/include/**",
+        "/home/morne/EmuBot_ws/src/motor_controller/include/**",
+        "/home/morne/EmuBot_ws/src/navigation/include/**",
+        "/home/morne/EmuBot_ws/src/obstacle_detection_node/include/**",
+        "/home/morne/EmuBot_ws/src/slam_node/include/**",
+        "/home/morne/EmuBot_ws/src/state_machine/include/**",
+        "/home/morne/EmuBot_ws/src/stereo_node/include/**",
+        "/usr/include/**"
+      ],
+      "name": "ros2",
+      "intelliSenseMode": "gcc-x64",
+      "compilerPath": "/usr/bin/gcc",
+      "cStandard": "gnu11",
+      "cppStandard": "c++17"
+    }
+  ],
+  "version": 4
+}
